@@ -1,85 +1,49 @@
 # banking-service
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+> **Aviso:** este código **não é de minha autoria**. Ele faz parte de um curso da Alura sobre observabilidade e métricas (Back-ends Modernos em Java: Reatividade, Observabilidade e Performance, instrutor: João Victor). Mantenho aqui apenas para estudo e consulta.
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+## O que faz
 
-## Running the application in dev mode
+API REST reativa para cadastro de agências. Antes de salvar, consulta o [banking-validation](https://github.com/pedrobuzolin/banking-validation-observabilidade) e só cadastra agências com situação `ATIVO`.
 
-You can run your application in dev mode that enables live coding using:
+## Tecnologias
 
-```shell script
-./mvnw compile quarkus:dev
-```
+Java 21, Quarkus 3.15.1, Mutiny, Hibernate Reactive com Panache, PostgreSQL, Redis, Kafka com Avro, Micrometer, Prometheus, OpenTelemetry e Jaeger.
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+## Onde consultar cada assunto
 
-## Packaging and running the application
+| Assunto | Arquivo (dentro de `src/main/java/com/alura/agencias`, quando for Java) |
+|---|---|
+| Endpoints reativos | `controller/AgenciaController.java` |
+| Encadeamento com Mutiny, métricas e spans | `service/AgenciaService.java` |
+| Cache com Redis (TTL de 1 hora) | `service/cache/RedisCacheService.java` |
+| REST Client | `service/http/SituacaoCadastralHttpService.java` |
+| Consumidor Kafka | `service/messaging/RemoverAgenciaService.java` |
+| Coleta de métricas | `prometheus.yml` |
+| Envio de traces | `otel-collector-config.yaml` |
+| Imagem nativa | `src/main/docker/Dockerfile.native-micro` e `application.properties` |
 
-The application can be packaged using:
+## Endpoints
 
-```shell script
-./mvnw package
-```
+| Método | Caminho |
+|---|---|
+| POST, PUT | `/agencias` |
+| GET, DELETE | `/agencias/{id}` |
+| GET | `/metrics` |
 
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
+## Como rodar
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
+Precisa de JDK 21 e Docker.
 
-If you want to build an _über-jar_, execute the following command:
+1. No projeto `banking-validation`, suba a infraestrutura (Kafka, Schema Registry, Redis) e a aplicação:
+   ```bash
+   docker compose up -d
+   ./mvnw quarkus:dev
+   ```
+2. Neste projeto, suba só os serviços de apoio. O `docker compose up` completo também subiria uma imagem pronta de terceiros (`joao0212/banking-service:v1`), e não este código.
+   ```bash
+   docker compose up -d postgres-db-alura-banking-service prometheus otel-collector jaeger
+   ./mvnw quarkus:dev
+   ```
 
-```shell script
-./mvnw package -Dquarkus.package.jar.type=uber-jar
-```
-
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
-
-## Creating a native executable
-
-You can create a native executable using:
-
-```shell script
-./mvnw package -Dnative
-```
-
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
-
-```shell script
-./mvnw package -Dnative -Dquarkus.native.container-build=true
-```
-
-You can then execute your native executable with: `./target/banking-service-1.0.0-SNAPSHOT-runner`
-
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/maven-tooling>.
-
-## Related Guides
-
-- REST ([guide](https://quarkus.io/guides/rest)): A Jakarta REST implementation utilizing build time processing and Vert.x. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it.
-- REST Client ([guide](https://quarkus.io/guides/rest-client)): Call REST services
-- OpenTelemetry ([guide](https://quarkus.io/guides/opentelemetry)): Use OpenTelemetry to trace services
-- Hibernate ORM with Panache ([guide](https://quarkus.io/guides/hibernate-orm-panache)): Simplify your persistence code for Hibernate ORM via the active record or the repository pattern
-- JDBC Driver - PostgreSQL ([guide](https://quarkus.io/guides/datasource)): Connect to the PostgreSQL database via JDBC
-
-## Provided Code
-
-### Hibernate ORM
-
-Create your first JPA entity
-
-[Related guide section...](https://quarkus.io/guides/hibernate-orm)
-
-[Related Hibernate with Panache section...](https://quarkus.io/guides/hibernate-orm-panache)
-
-
-### REST Client
-
-Invoke different services through REST with JSON
-
-[Related guide section...](https://quarkus.io/guides/rest-client)
-
-### REST
-
-Easily start your REST Web Services
-
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
+Prometheus: http://localhost:9090. Jaeger: http://localhost:16686.
